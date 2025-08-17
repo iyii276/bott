@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Assistant — HTML/CSS/JS (No Libraries)</title>
+  <style>
+    :root{
+      --bg: #0b1020;
+      --card: rgba(255,255,255,0.08);
+      --muted: #a3a9c9;
+      --text: #e9ecff;
+      --accent: #6ee7ff;
+      --accent-2: #b388ff;
+      --ring: #5eead4;
+      --danger: #ff6b6b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+      color:var(--text);
+      background: radial-gradient(1200px 700px at 20% -10%, #1a1f3d, transparent 60%),
+                  radial-gradient(900px 500px at 100% 0%, #141a33, transparent 60%),
+                  linear-gradient(160deg, #0b0f20, #0b1020);
+      display:flex; align-items:center; justify-content:center; padding:22px;
+    }
+    .app{
+      width:min(1100px, 100%);
+      height: min(880px, 100%);
+      display:grid; grid-template-rows:auto 1fr auto; gap:14px;
+    }
+    .glass{
+      background: var(--card);
+      border:1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    header{
+      padding:16px 18px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:36px; height:36px; border-radius:12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 22px rgba(110,231,255,0.35)}
+    .title{font-weight:700; letter-spacing:.3px}
+    .badges{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{font-size:12px; padding:6px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.14); color:var(--muted)}
+
+    .main{display:grid; grid-template-columns: 290px 1fr; gap:14px; height:100%}
+    .panel{padding:14px}
+
+    .tools{
+      display:grid; gap:12px
+    }
+    .tool{
+      padding:12px; border-radius:14px; border:1px dashed rgba(255,255,255,0.14);
+    }
+    .tool h4{margin:0 0 6px 0; font-size:14px; color:#d6d8ff}
+    .tool p{margin:0; font-size:12.5px; color:var(--muted)}
+
+    .toggle{display:flex; align-items:center; gap:10px; margin-top:6px}
+    .toggle input{accent-color: var(--ring)}
+
+    .chat{display:flex; flex-direction:column; height:100%}
+    .messages{
+      flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:12px;
+      scroll-behavior:smooth;
+    }
+    .msg{max-width:80%; padding:12px 14px; border-radius:16px; line-height:1.35; font-size:14.5px; animation: pop .18s ease-out}
+    @keyframes pop{from{transform:scale(.98); opacity:.4} to{transform:scale(1); opacity:1}}
+    .ai{ align-self:flex-start; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12)}
+    .user{ align-self:flex-end; background: linear-gradient(135deg, rgba(110,231,255,.2), rgba(179,136,255,.2)); border:1px solid rgba(255,255,255,0.18)}
+    .meta{font-size:11.5px; color:var(--muted); margin-top:6px}
+    .typing{opacity:.8; font-style:italic}
+
+    .composer{display:flex; gap:10px; padding:14px}
+    .input{flex:1; display:flex; gap:10px; align-items:center; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:8px 10px}
+    textarea{flex:1; resize:none; border:none; outline:none; background:transparent; color:var(--text); max-height:120px; padding:8px 2px}
+    .btn{cursor:pointer; border:none; outline:none; border-radius:12px; padding:10px 12px; color:#0b1020; font-weight:700; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 6px 16px rgba(179,136,255,.25)}
+    .btn.secondary{background:transparent; color:var(--text); border:1px solid rgba(255,255,255,0.18); box-shadow:none}
+    .btn.danger{background: var(--danger); color:white}
+    .btn:disabled{opacity:.6; cursor:not-allowed}
+
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size:12px; background: rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.15); padding:2px 6px; border-radius:6px}
+
+    .small{font-size:12px; color:var(--muted)}
+    a{color:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="glass">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <div class="title">Iyii AI Assistant</div>
+          <div class="small">Fully client‑side • No libraries • Trains via localStorage</div>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="chip">Speech</span>
+        <span class="chip">Learning</span>
+        <span class="chip">Tools</span>
+        <span class="chip">Offline</span>
+      </div>
+    </header>
+
+    <div class="main">
+      <!-- Left tools panel -->
+      <aside class="panel glass">
+        <div class="tools">
+          <div class="tool">
+            <h4>Quick Commands</h4>
+            <p>Try: <span class="kbd">calculate 22*(5+3)</span>, <span class="kbd">time</span>, <span class="kbd">date</span>, <span class="kbd">add todo buy milk</span>, <span class="kbd">list todos</span>, <span class="kbd">clear todos</span>, <span class="kbd">remind me in 1 minute to stretch</span>.</p>
+          </div>
+          <div class="tool">
+            <h4>Teach Me</h4>
+            <p>Ask a question I don't know. If I say I don't know, toggle <b>Teach mode</b> and send the answer. It's saved for next time.</p>
+            <div class="toggle"><input type="checkbox" id="teachToggle"/> <label for="teachToggle">Teach mode</label></div>
+          </div>
+          <div class="tool">
+            <h4>Voice</h4>
+            <p>Toggle <b>Speak replies</b> to hear responses. Use the mic button to dictate (if supported).</p>
+            <div class="toggle"><input type="checkbox" id="voiceToggle"/> <label for="voiceToggle">Speak replies</label></div>
+          </div>
+          <div class="tool">
+            <h4>Export</h4>
+            <p>Save the chat as a .txt file.</p>
+            <div class="row">
+              <button class="btn secondary" id="exportBtn">Export chat</button>
+              <button class="btn secondary" id="resetBtn">Reset brain</button>
+            </div>
+          </div>
+          <div class="tool">
+            <h4>About</h4>
+            <p>This demo uses a small hybrid engine: pattern commands + TF‑IDF similarity + sentiment tone + user training (localStorage). No servers or APIs.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Chat panel -->
+      <section class="panel glass chat">
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <div class="composer">
+          <div class="input">
+            <button class="btn secondary" id="micBtn" title="Dictate">🎤</button>
+            <textarea id="chatInput" rows="1" placeholder="Type your message… (Shift+Enter = newline)"></textarea>
+          </div>
+          <button class="btn" id="sendBtn">Send ▷</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (q, root=document) => root.querySelector(q);
+    const $$ = (q, root=document) => [...root.querySelectorAll(q)];
+
+    function sanitizeMath(input){
+      // allow numbers, + - * / ^ % ( ) . spaces
+      if(!/^[-+*/^%().\d\s]+$/.test(input)) return null;
+      return input;
+    }
+
+    // Simple tokenizer & helpers
+    const stopWords = new Set("a an the and or but if then i you he she it we they of to in for on with is are was were be been being have has had do does did this that these those what who where when why how can could should would from by as at not no yes my your our their me him her them about into over after before just more most less many much any some up down out off only also even ever never always".split(/\s+/));
+    const tokenize = (text) => text.toLowerCase().replace(/[^a-z0-9\s']/g,' ').split(/\s+/).filter(w=>w && !stopWords.has(w));
+
+    // Cosine similarity using TF-IDF
+    function buildVocab(corpus){
+      const vocab = new Map();
+      corpus.forEach(doc => tokenize(doc.q).forEach(w=>vocab.set(w,(vocab.get(w)||0)+1)));
+      return [...vocab.keys()];
+    }
+    function tf(tokens){
+      const map = new Map(); tokens.forEach(t=>map.set(t,(map.get(t)||0)+1));
+      const denom = tokens.length || 1; for(const [k,v] of map) map.set(k, v/denom);
+      return map;
+    }
+    function idf(vocab, corpus){
+      const N = corpus.length; const idf = new Map();
+      vocab.forEach(w=>{
+        const df = corpus.reduce((a,doc)=> a + (tokenize(doc.q).includes(w) ? 1 : 0), 0) || 1;
+        idf.set(w, Math.log((N+1)/(df)) + 1);
+      });
+      return idf;
+    }
+    function vec(tokens, vocab, idfMap){
+      const t = tf(tokens); const v = new Array(vocab.length).fill(0);
+      vocab.forEach((w,i)=>{ v[i] = (t.get(w)||0) * (idfMap.get(w)||0) });
+      return v;
+    }
+    const dot = (a,b)=> a.reduce((s,x,i)=> s + x*(b[i]||0), 0);
+    const norm = (a)=> Math.sqrt(dot(a,a)) || 1;
+    function cosine(a,b){ return dot(a,b)/(norm(a)*norm(b)); }
+
+    // Small AFINN-style sentiment lexicon (subset)
+    const AFINN = {"love":3,"like":2,"great":3,"good":2,"nice":2,"awesome":3,"amazing":3,"happy":2,"fun":2,"cool":2,
+                   "bad":-2,"sad":-2,"angry":-3,"mad":-2,"hate":-3,"terrible":-3,"awful":-3,"annoyed":-2,"broken":-2,"tired":-1};
+    const sentiment = (text)=> tokenize(text).reduce((s,w)=> s + (AFINN[w]||0), 0);
+
+    // Local storage helpers
+    const store = {
+      get(key, fallback){ try{ return JSON.parse(localStorage.getItem(key)) ?? fallback }catch{ return fallback } },
+      set(key, val){ localStorage.setItem(key, JSON.stringify(val)) }
+    };
+
+    // ===== Brain (KB + Tools) =====
+    const seedKB = [
+      {q:"hello hi hey", a:"Hey! How can I help today?"},
+      {q:"who are you what can you do", a:"I'm a fully client‑side AI. I can chat, calculate, manage simple todos & reminders, learn new Q/A, and speak replies."},
+      {q:"what is html css javascript", a:"HTML structures content, CSS styles it, and JavaScript adds interactivity and logic in the browser."},
+      {q:"what is css flexbox", a:"Flexbox is a one‑dimensional layout system in CSS for arranging items in rows or columns with flexible sizing and alignment."},
+      {q:"time", a:()=> new Date().toLocaleTimeString()},
+      {q:"date", a:()=> new Date().toLocaleDateString()},
+    ];
+
+    function safeEvalMath(expr){
+      const s = sanitizeMath(expr);
+      if(!s) throw new Error("Unsafe or invalid math expression.");
+      // eslint-disable-next-line no-new-func
+      return Function(`"use strict"; return (${s})`)();
+    }
+
+    const todos = store.get('todos', []);
+    const reminders = store.get('reminders', []);
+
+    function addReminder(deltaMs, text){
+      const at = Date.now() + deltaMs;
+      const id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random());
+      reminders.push({id, at, text});
+      store.set('reminders', reminders);
+      return new Date(at);
+    }
+
+    function checkReminders(){
+      const now = Date.now();
+      let triggered = [];
+      for(const r of [...reminders]){
+        if(r.at <= now){
+          triggered.push(r);
+        }
+      }
+      if(triggered.length){
+        triggered.forEach(r=>{
+          botSay(`⏰ Reminder: ${r.text}`);
+          const idx = reminders.findIndex(x=>x.id===r.id);
+          if(idx>-1){ reminders.splice(idx,1); store.set('reminders', reminders); }
+        });
+      }
+    }
+    setInterval(checkReminders, 2000);
+
+    function parseDuration(text){
+      // e.g., "in 1 minute", "in 2 hours 30 minutes", "in 45s"
+      const m = text.match(/in\s+([\dhms\s]+)/i);
+      if(!m) return 0;
+      const chunk = m[1];
+      const re = /(\d+)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)/gi;
+      let total = 0; let mm;
+      while((mm = re.exec(chunk))){
+        const n = parseInt(mm[1],10);
+        const u = mm[2].toLowerCase();
+        if(["h","hr","hrs","hour","hours"].includes(u)) total += n*3600e3;
+        else if(["m","min","mins","minute","minutes"].includes(u)) total += n*60e3;
+        else total += n*1000; // seconds
+      }
+      return total;
+    }
+
+    function handleCommands(text){
+      const t = text.toLowerCase().trim();
+      if(t.startsWith('calculate')){
+        const expr = t.replace(/^calculate\s*/,'');
+        const val = safeEvalMath(expr);
+        return `Result: ${val}`;
+      }
+      if(/^time\b/.test(t)) return new Date().toLocaleTimeString();
+      if(/^date\b/.test(t)) return new Date().toLocaleDateString();
+
+      if(/^add todo\b/.test(t)){
+        const item = t.replace(/^add todo\b\s*/,'').trim();
+        if(!item) return 'Please provide a todo item.';
+        todos.push(item); store.set('todos', todos);
+        return `Added todo #${todos.length}: ${item}`;
+      }
+      if(/^list todos?\b/.test(t)){
+        if(!todos.length) return 'No todos yet. Add one with “add todo …”.';
+        return 'Your todos:\n' + todos.map((x,i)=> `${i+1}. ${x}`).join('\n');
+      }
+      if(/^remove todo\b/.test(t)){
+        const n = parseInt(t.match(/remove todo\s+(\d+)/)?.[1] || '0', 10);
+        if(!n || n<1 || n>todos.length) return 'Provide a valid todo number to remove (see “list todos”).';
+        const [removed] = todos.splice(n-1,1); store.set('todos', todos);
+        return `Removed: ${removed}`;
+      }
+      if(/^clear todos?\b/.test(t)){
+        todos.splice(0,todos.length); store.set('todos', todos);
+        return 'Cleared all todos.';
+      }
+
+      if(/^remind me\b/.test(t)){
+        const ms = parseDuration(t);
+        const textRem = t.replace(/^remind me\b/i,'').replace(/in\s+[\dhms\s]+/i,'').replace(/^\s*(to\s*)?/,'').trim();
+        if(!ms) return 'Could not parse the reminder duration. Try “remind me in 10 minutes to stretch”.';
+        const when = addReminder(ms, textRem || 'something');
+        return `Okay! I will remind you at ${when.toLocaleTimeString()}.`;
+      }
+
+      return null; // no command matched
+    }
+
+    function loadKB(){
+      const userKB = store.get('kb', []);
+      // Normalize any function answers in seed (keep functions as is)
+      return [...seedKB, ...userKB];
+    }
+
+    function think(text){
+      // 1) Commands
+      const cmd = handleCommands(text);
+      if(cmd !== null) return cmd;
+
+      // 2) KB similarity
+      const KB = loadKB();
+      const corpus = KB.map(x=> ({q: typeof x.q === 'string' ? x.q : String(x.q), a: x.a}));
+      const vocab = buildVocab(corpus);
+      const idfMap = idf(vocab, corpus);
+      const qVec = vec(tokenize(text), vocab, idfMap);
+      let best = {score:0, a:null};
+      corpus.forEach((doc,i)=>{
+        const v = vec(tokenize(doc.q), vocab, idfMap);
+        const sc = cosine(qVec, v);
+        if(sc > best.score){ best = {score: sc, a: KB[i].a}; }
+      });
+
+      if(best.score > 0.25){
+        try{
+          return typeof best.a === 'function' ? String(best.a(text)) : String(best.a);
+        }catch(e){ return 'I tried to answer but something went wrong.' }
+      }
+
+      // 3) Fallback
+      return "I'm not sure yet. Toggle ‘Teach mode’ and send the right answer to teach me.";
+    }
+
+    function rememberQA(question, answer){
+      const kb = store.get('kb', []);
+      kb.push({q: question, a: answer});
+      store.set('kb', kb);
+    }
+
+    // ===== UI & Chat =====
+    const messages = $('#messages');
+    const input = $('#chatInput');
+    const sendBtn = $('#sendBtn');
+    const teachToggle = $('#teachToggle');
+    const voiceToggle = $('#voiceToggle');
+    const micBtn = $('#micBtn');
+    const exportBtn = $('#exportBtn');
+    const resetBtn = $('#resetBtn');
+
+    function addMsg(text, role='ai'){
+      const wrap = document.createElement('div');
+      wrap.className = `msg ${role}`;
+      wrap.textContent = text;
+      messages.appendChild(wrap);
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = new Date().toLocaleTimeString();
+      messages.appendChild(meta);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function setTyping(on){
+      let node = $('.typing', messages);
+      if(on){
+        if(!node){ node = document.createElement('div'); node.className='msg ai typing'; node.textContent='typing…'; messages.appendChild(node); }
+      }else if(node){ node.remove(); }
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function speak(text){
+      if(!voiceToggle.checked) return;
+      try{
+        const u = new SpeechSynthesisUtterance(text);
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+      }catch{ /* ignore */ }
+    }
+
+    function botSay(text){ addMsg(text, 'ai'); speak(text); }
+
+    function userSay(text){ addMsg(text, 'user'); }
+
+    let pendingTeach = null; // stores last unknown question
+
+    async function handleSend(){
+      const text = input.value.trim(); if(!text) return;
+      userSay(text);
+      input.value = '';
+
+      // Teach mode: treat user message as the answer to the last unknown question
+      if(teachToggle.checked && pendingTeach){
+        rememberQA(pendingTeach, text);
+        pendingTeach = null;
+        botSay('Got it! I learned that for next time.');
+        return;
+      }
+
+      setTyping(true);
+      await new Promise(r=> setTimeout(r, 250));
+      setTyping(false);
+
+      const mood = sentiment(text);
+      let reply = think(text);
+
+      if(reply.startsWith("I'm not sure yet")){
+        pendingTeach = text; // store the question
+      }
+
+      if(mood < 0){ reply = `I hear you. ${reply}`; }
+      botSay(reply);
+    }
+
+    sendBtn.addEventListener('click', handleSend);
+    input.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
+      // auto-grow
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+
+    // Mic (dictation)
+    let rec = null;
+    micBtn.addEventListener('click', ()=>{
+      try{
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if(!SR){ alert('SpeechRecognition not supported in this browser.'); return; }
+        if(!rec){ rec = new SR(); rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=1; rec.onresult=(e)=>{ input.value = (input.value + ' ' + e.results[0][0].transcript).trim(); }; }
+        rec.start();
+      }catch(err){ alert('Could not start mic: ' + err.message); }
+    });
+
+    exportBtn.addEventListener('click', ()=>{
+      let text = '';
+      $$('.msg').forEach(node=>{
+        const who = node.classList.contains('user') ? 'You' : 'AI';
+        text += `[${who}] ${node.textContent}\n`;
+      });
+      const blob = new Blob([text], {type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'chat-export.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      if(confirm('This will erase all learned Q/A and todos. Continue?')){
+        localStorage.removeItem('kb');
+        localStorage.removeItem('todos');
+        localStorage.removeItem('reminders');
+        botSay('Brain reset. Seed knowledge remains.');
+      }
+    });
+
+    // Greet
+    botSay('Hello! I\'m your Iyii AI. Ask me anything, or try a quick command from the left panel.');
+  </script>
+  <script>
+    // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// const firebaseConfig = {
+//   apiKey: "AIzaSyAlX6brN8RSDAnqbdYmWlfiSXKSoz4LfWk",
+//   authDomain: "bott-c326c.firebaseapp.com",
+//   projectId: "bott-c326c",
+//   storageBucket: "bott-c326c.firebasestorage.app",
+//   messagingSenderId: "77974882924",
+//   appId: "1:77974882924:web:7b3f5b708ddd361e75a649",
+//   measurementId: "G-7D9Q4R45P4"
+// };
+
+// Initialize Firebase
+// const app = initializeApp(firebaseConfig);
+// const analytics = getAnalytics(app);
+  </script>
+
+
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js"></script>
+
+  <script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAlX6brN8RSDAnqbdYmWlfiSXKSoz4LfWk",
+  authDomain: "bott-c326c.firebaseapp.com",
+  projectId: "bott-c326c",
+  storageBucket: "bott-c326c.firebasestorage.app",
+  messagingSenderId: "77974882924",
+  appId: "1:77974882924:web:7b3f5b708ddd361e75a649",
+  measurementId: "G-7D9Q4R45P4"
+};
+
+    // Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+    // Upload file
+    function uploadFile() {
+      const file = document.getElementById('fileInput').files[0];
+      if (!file) {
+        document.getElementById("status").innerText = "Please select a file.";
+        return;
+      }
+
+      const storageRef = storage.ref("uploads/" + file.name);
+      const uploadTask = storageRef.put(file);
+
+      uploadTask.on("state_changed",
+        snapshot => {
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          document.getElementById("status").innerText = "Uploading... " + progress.toFixed(0) + "%";
+        },
+        error => {
+          document.getElementById("status").innerText = "Error: " + error.message;
+        },
+        () => {
+          document.getElementById("status").innerText = "✅ Upload complete!";
+        }
+      );
+    }
+  </script>
+</body>
+</html>

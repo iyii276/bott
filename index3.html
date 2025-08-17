@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Vanilla JS AI Assistant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background: #f4f4f9;
+    }
+    #chat-container {
+      width: 400px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #chat-box {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+    }
+    .message {
+      margin: 5px 0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 80%;
+    }
+    .user { background: #d1e7ff; align-self: flex-end; }
+    .bot { background: #eee; align-self: flex-start; }
+    #input-container {
+      display: flex;
+      border-top: 1px solid #ccc;
+    }
+    #user-input {
+      flex: 1;
+      border: none;
+      padding: 10px;
+      outline: none;
+    }
+    button {
+      border: none;
+      padding: 10px;
+      cursor: pointer;
+    }
+    #teach-mode {
+      background: #007bff;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div id="chat-container">
+    <div id="chat-box"></div>
+    <div id="input-container">
+      <input id="user-input" type="text" placeholder="Type a message...">
+      <button id="send-btn">Send</button>
+      <button id="teach-mode">Teach</button>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, query, where } 
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Your Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDYgKQceNddToyyZ1XC62HhQxit3CupsAM",
+      authDomain: "my-ai-bot-a3407.firebaseapp.com",
+      projectId: "my-ai-bot-a3407",
+      storageBucket: "my-ai-bot-a3407.firebasestorage.app",
+      messagingSenderId: "733505605467",
+      appId: "1:733505605467:web:a429ec9be08e6cdf51147e"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // --- Bot logic ---
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+    const sendBtn = document.getElementById("send-btn");
+    const teachBtn = document.getElementById("teach-mode");
+
+    let teachMode = false;
+
+    function addMessage(text, sender) {
+      const msg = document.createElement("div");
+      msg.classList.add("message", sender);
+      msg.innerText = text;
+      chatBox.appendChild(msg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      if (sender === "bot") speak(text);
+    }
+
+    function speak(text) {
+      const speech = new SpeechSynthesisUtterance(text);
+      speech.lang = "en-US";
+      window.speechSynthesis.speak(speech);
+    }
+
+    async function saveKnowledge(question, answer) {
+      await addDoc(collection(db, "knowledge"), {
+        question: question.toLowerCase(),
+        answer
+      });
+    }
+
+    async function getAnswer(question) {
+      const q = query(
+        collection(db, "knowledge"),
+        where("question", "==", question.toLowerCase())
+      );
+      const snapshot = await getDocs(q);
+      if (!snapshot.empty) {
+        return snapshot.docs[0].data().answer;
+      }
+      return null;
+    }
+
+    async function handleMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+      addMessage(text, "user");
+      userInput.value = "";
+
+      if (teachMode) {
+        const parts = text.split("=");
+        if (parts.length === 2) {
+          const question = parts[0].trim();
+          const answer = parts[1].trim();
+          await saveKnowledge(question, answer);
+          addMessage("Got it! I’ve learned something new.", "bot");
+        } else {
+          addMessage("Use format: question = answer", "bot");
+        }
+      } else {
+        const answer = await getAnswer(text);
+        if (answer) {
+          addMessage(answer, "bot");
+        } else {
+          addMessage("I don’t know that yet. Switch to teach mode to teach me!", "bot");
+        }
+      }
+    }
+
+    sendBtn.onclick = handleMessage;
+    userInput.addEventListener("keypress", e => {
+      if (e.key === "Enter") handleMessage();
+    });
+
+    teachBtn.onclick = () => {
+      teachMode = !teachMode;
+      teachBtn.style.background = teachMode ? "#28a745" : "#007bff";
+      teachBtn.innerText = teachMode ? "Teaching..." : "Teach";
+    };
+  </script>
+</body>
+</html>
